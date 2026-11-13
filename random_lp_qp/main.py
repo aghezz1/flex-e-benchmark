@@ -30,6 +30,13 @@ try:
 except ImportError:
     HAS_HIGHS = False
 
+# Common tolerances for all solvers. FLEX-E uses these values by default
+# (dense_lp_feasibility opts: tol_infeas = 1e-6, tol = 1e-7); the other solvers
+# are set to the same values. Each solver still measures violations in its own
+# way (absolute vs. relative, scaled vs. unscaled model).
+PRIMAL_FEAS_TOL = 1e-6
+DUAL_FEAS_TOL = 1e-7
+
 # NOTE: create test cases in SQP example using:
     # id = 'xxx'
     # ocp_solver.dump_last_qp_to_json(filename=f'last_qp_{id}.json', overwrite=True)
@@ -112,14 +119,74 @@ def verify_solution(qp: AcadosOcpQp, x: np.ndarray, tolerance: float = 1e-7, ver
 
 
 def _expand_box_bounds(qp):
-    """Expand indexed acados box bounds into full-variable lower/upper vectors."""
+    """
+    Expand indexed acados box bounds into full-variable lower/upper vectors.
+
+    Bounds are active only where the acados mask is set and the bound is not
+    softened (idxs_rev >= 0); inactive sides are returned as -inf / +inf,
+    matching what the acados solvers see.
+    """
     num_vars = int(qp.dims.nx[0])
     lbx = np.full(num_vars, -np.inf)
     ubx = np.full(num_vars, np.inf)
     idxb = np.asarray(qp.idxb[0], dtype=int)
-    lbx[idxb] = np.asarray(qp.lbx[0], dtype=float)
-    ubx[idxb] = np.asarray(qp.ubx[0], dtype=float)
+    hard = np.asarray(qp.idxs_rev[0], dtype=int)[:idxb.size] < 0
+    lb_on = (np.asarray(qp.lbx_mask[0], dtype=float) > 0.5) & hard
+    ub_on = (np.asarray(qp.ubx_mask[0], dtype=float) > 0.5) & hard
+    lbx[idxb[lb_on]] = np.asarray(qp.lbx[0], dtype=float)[lb_on]
+    ubx[idxb[ub_on]] = np.asarray(qp.ubx[0], dtype=float)[ub_on]
     return lbx, ubx
+
+
+def _lp_data(qp):
+    """
+    Feasibility LP seen by the acados solvers, for the external LP solvers:
+
+        lbx <= x <= ubx,   lg <= C x <= ug
+
+    with masked-off or softened sides set to -inf / +inf and rows without
+    any active side dropped. Equalities have lg == ug.
+    """
+    lbx, ubx = _expand_box_bounds(qp)
+    C = np.asarray(qp.C[0], dtype=float)
+    nb = np.asarray(qp.idxb[0]).size
+    hard = np.asarray(qp.idxs_rev[0], dtype=int)[nb:nb + C.shape[0]] < 0
+    lg_on = (np.asarray(qp.lg_mask[0], dtype=float) > 0.5) & hard
+    ug_on = (np.asarray(qp.ug_mask[0], dtype=float) > 0.5) & hard
+    lg = np.where(lg_on, np.asarray(qp.lg[0], dtype=float), -np.inf)
+    ug = np.where(ug_on, np.asarray(qp.ug[0], dtype=float), np.inf)
+    keep = np.isfinite(lg) | np.isfinite(ug)
+    return C[keep], lg[keep], ug[keep], lbx, ubx
+
+
+# =================== timing conventions =====================
+#
+# Every solver reports two times, each the minimum over `repeats` cold solves:
+#
+#   setup_time: loading the LP into the solver from prepared arrays
+#               (bulk API calls only; the conversion of the acados QP into
+#               numpy / sparse arrays is harness work and is not timed).
+#               For FLEX-E: building its Phase-I LP from the dense QP
+#               (acados stat `simplex_setup_time`).
+#   solve_time: the solve call (including presolve). For FLEX-E:
+#               simplex_time - simplex_setup_time.
+#
+# runtime = setup_time + solve_time. All solvers run single-threaded.
+#
+# method = "primal": primal simplex enforced (as in the first benchmark).
+# method = "auto":   solver defaults, i.e. the primal simplex is not enforced
+#   Gurobi: Method = -1 (automatic),
+#   HiGHS:  solver = "choose", default simplex strategy (dual),
+#   GLPK:   has no automatic mode and defaults to the primal simplex, so
+#           GLP_DUALP is used (dual simplex, switching to primal on failure).
+#   FLEX-E has a single algorithm and ignores this option.
+
+METHODS = ("primal", "auto")
+
+
+def _min_times(samples):
+    """samples: list of (setup, solve); minimum of each component."""
+    return min(s for s, _ in samples), min(t for _, t in samples)
 
 
 # =================== GLPK =====================
@@ -143,307 +210,271 @@ def _glpk_bound_type(lower, upper):
     return glp.GLP_FR, 0.0, 0.0
 
 
-def solve_with_glpk(qp, presolve=True, msg_level=glp.GLP_MSG_OFF, verbose=True):
+def solve_with_glpk(qp, presolve=True, method="primal", repeats=1, verbose=True):
     """
-    Solve feasibility of:
+    Solve feasibility of
 
-        lbx <= x <= ubx
-        lg  <= C x <= ug
+        lbx <= x <= ubx,   lg <= C x <= ug
 
-    Returns a dictionary containing status, runtime, and optionally x.
+    with the GLPK simplex method and a zero objective.
     """
-    C = np.asarray(qp.C[0], dtype=float)
-    lg = np.asarray(qp.lg[0], dtype=float)
-    ug = np.asarray(qp.ug[0], dtype=float)
+    C, lg, ug, lbx, ubx = _lp_data(qp)
+    num_constraints, num_vars = C.shape
 
-    num_vars = int(qp.dims.nx[0])
-    num_constraints = C.shape[0]
+    # prepared input (not timed): bound types and 1-based sparse triplets
+    col_bnds = [_glpk_bound_type(lbx[j], ubx[j]) for j in range(num_vars)]
+    row_bnds = [_glpk_bound_type(lg[i], ug[i]) for i in range(num_constraints)]
+    ii, jj = np.nonzero(C)
+    nnz = int(ii.size)
+    ia = glp.intArray(nnz + 1)
+    ja = glp.intArray(nnz + 1)
+    ar = glp.doubleArray(nnz + 1)
+    for k in range(nnz):
+        ia[k + 1] = int(ii[k]) + 1
+        ja[k + 1] = int(jj[k]) + 1
+        ar[k + 1] = float(C[ii[k], jj[k]])
 
-    lbx, ubx = _expand_box_bounds(qp)
+    smcp = glp.glp_smcp()
+    glp.glp_init_smcp(smcp)
+    smcp.msg_lev = glp.GLP_MSG_OFF
+    smcp.meth = glp.GLP_PRIMAL if method == "primal" else glp.GLP_DUALP
+    smcp.presolve = glp.GLP_ON if presolve else glp.GLP_OFF
+    smcp.tol_bnd = PRIMAL_FEAS_TOL
+    smcp.tol_dj = DUAL_FEAS_TOL
 
-    prob = glp.glp_create_prob()
-    glp.glp_set_prob_name(prob, "FeasibilityProblem")
-    glp.glp_set_obj_dir(prob, glp.GLP_MIN)
-
-    try:
-        # Zero objective: this is a feasibility LP.
-        glp.glp_add_cols(prob, num_vars)
-        for j in range(num_vars):
-            glp.glp_set_col_name(prob, j + 1, f"x_{j}")
-
-            bnd_type, lo, up = _glpk_bound_type(lbx[j], ubx[j])
-            glp.glp_set_col_bnds(prob, j + 1, bnd_type, lo, up)
-
-            glp.glp_set_obj_coef(prob, j + 1, 0.0)
-
-        # One GLPK double-bounded row per generic acados constraint.
-        glp.glp_add_rows(prob, num_constraints)
-        for i in range(num_constraints):
-            glp.glp_set_row_name(prob, i + 1, f"C_{i}")
-
-            bnd_type, lo, up = _glpk_bound_type(lg[i], ug[i])
-            glp.glp_set_row_bnds(prob, i + 1, bnd_type, lo, up)
-
-        # GLPK's sparse matrix uses 1-based arrays.
-        nnz = int(np.count_nonzero(C))
-        ia = glp.intArray(nnz + 1)
-        ja = glp.intArray(nnz + 1)
-        ar = glp.doubleArray(nnz + 1)
-
-        k = 1
-        for i in range(num_constraints):
-            for j in range(num_vars):
-                value = float(C[i, j])
-                if value != 0.0:
-                    ia[k] = i + 1
-                    ja[k] = j + 1
-                    ar[k] = value
-                    k += 1
-
-        glp.glp_load_matrix(prob, nnz, ia, ja, ar)
-
-        # Use the primal simplex method, comparable to the acados Phase-I path.
-        smcp = glp.glp_smcp()
-        glp.glp_init_smcp(smcp)
-
-        smcp.msg_lev = msg_level
-        smcp.meth = glp.GLP_PRIMAL
-        smcp.presolve = glp.GLP_ON if presolve else glp.GLP_OFF
-
+    samples = []
+    result = None
+    for rep in range(repeats):
         t0 = time.perf_counter()
+        prob = glp.glp_create_prob()
+        glp.glp_set_obj_dir(prob, glp.GLP_MIN)
+        glp.glp_add_cols(prob, num_vars)
+        for j, (bnd_type, lo, up) in enumerate(col_bnds):
+            glp.glp_set_col_bnds(prob, j + 1, bnd_type, lo, up)
+        glp.glp_add_rows(prob, num_constraints)
+        for i, (bnd_type, lo, up) in enumerate(row_bnds):
+            glp.glp_set_row_bnds(prob, i + 1, bnd_type, lo, up)
+        glp.glp_load_matrix(prob, nnz, ia, ja, ar)
+        t1 = time.perf_counter()
         ret = glp.glp_simplex(prob, smcp)
-        runtime = time.perf_counter() - t0
+        t2 = time.perf_counter()
+        samples.append((t1 - t0, t2 - t1))
 
-        status = glp.glp_get_status(prob)
-
-        # GLPK result codes:
-        # GLP_OPT: optimal; with zero objective, therefore feasible.
-        # GLP_NOFEAS: LP has no feasible solution.
-        # GLP_INFEAS: current basis is infeasible; may need dual simplex.
-        # GLP_UNBND: unbounded; impossible here as objective is zero,
-        #            but can indicate numerical/model trouble.
-        feasible = ret == 0 and status == glp.GLP_OPT
-
-        result = {
-            "solver": "glpk",
-            "status": int(status),
-            "runtime": runtime,
-            "feasible": feasible,
-            "iterations": int(glp.glp_get_it_cnt(prob)),
-            "x": None,
-        }
-
-        if feasible:
-            result["x"] = np.array(
-                [glp.glp_get_col_prim(prob, j + 1) for j in range(num_vars)]
-            )
-
-        if verbose:
+        if rep == 0:
+            status = glp.glp_get_status(prob)
+            # GLP_OPT with zero objective: feasible. GLP_NOFEAS: infeasible.
+            feasible = ret == 0 and status == glp.GLP_OPT
+            x_sol = None
             if feasible:
-                print("GLPK: feasible solution found.")
-            elif status == glp.GLP_NOFEAS:
-                print("GLPK: infeasible.")
-            else:
-                print(
-                    "GLPK: no certified feasibility result "
-                    f"(return={ret}, status={status})."
-                )
-
-        return result
-
-    finally:
+                x_sol = np.array([glp.glp_get_col_prim(prob, j + 1) for j in range(num_vars)])
+            result = {
+                "solver": "glpk",
+                "status": int(status),
+                "feasible": feasible,
+                "iterations": int(glp.glp_get_it_cnt(prob)),
+                "x": x_sol,
+            }
+            if verbose:
+                if feasible:
+                    print("GLPK: feasible solution found.")
+                elif status == glp.GLP_NOFEAS:
+                    print("GLPK: infeasible.")
+                else:
+                    print(f"GLPK: no certified feasibility result (return={ret}, status={status}).")
         glp.glp_delete_prob(prob)
+
+    result["setup_time"], result["solve_time"] = _min_times(samples)
+    return result
 
 
 # =================== Gurobi =====================
 
-def solve_with_gurobi(qp, presolve=True, compute_iis=False, verbose=True):
+def _gurobi_blocks(C, lg, ug):
     """
-    Solve the feasibility LP with Gurobi.
-
-    Returns a dictionary containing status, runtime, and optionally x.
+    Split the rows into equality, >=, <= and range blocks as sparse matrices.
+    A range row lg <= C_i x <= ug is written as C_i x - r_i = 0 with
+    lg <= r_i <= ug, which is what Gurobi's addRange does internally.
     """
-    lg = np.asarray(qp.lg[0], dtype=float)
-    ug = np.asarray(qp.ug[0], dtype=float)
-    C = np.asarray(qp.C[0], dtype=float)
-    num_vars = int(qp.dims.nx[0])
-    lbx, ubx = _expand_box_bounds(qp)
-
-    model = gp.Model("FeasibilityProblem")
-    model.setParam("OutputFlag", 0)
-    model.setParam("PreSolve", 1 if presolve else 0)
-    # model.setParam("Threads", 1)
-    model.setParam("Method", 0)  # using primal simplex
-
-    x = model.addVars(num_vars, lb=lbx.tolist(), ub=ubx.tolist(), name="x")
-    num_constraints = C.shape[0]
-    for i in range(num_constraints):
-        lhs = gp.quicksum(C[i, j] * x[j] for j in range(num_vars))
-        model.addConstr(lhs >= lg[i], name=f"lg_{i}")
-        model.addConstr(lhs <= ug[i], name=f"ug_{i}")
-
-    model.optimize()
-
-    if model.status == GRB.OPTIMAL:
-        feasible = True
-        x_sol = np.array([x[j].X for j in range(num_vars)])
-    elif model.status in (GRB.INFEASIBLE, GRB.INF_OR_UNBD):
-        feasible = False
-        x_sol = None
-    else:
-        feasible = False
-        x_sol = None
-
-    if verbose:
-        if feasible:
-            print("Gurobi: feasible solution found.")
-        elif model.status == GRB.INFEASIBLE:
-            print("Gurobi: infeasible.")
-        else:
-            print(f"Gurobi: no certified feasibility result (status={model.status}).")
-
-        if not feasible and compute_iis:
-            model.computeIIS()
-            print('\nThe following constraints and variables are in the IIS:')
-            for c in model.getConstrs():
-                if c.IISConstr:
-                    print(f'\t{c.constrname}: {model.getRow(c)} {c.Sense} {c.RHS}')
-            for v in model.getVars():
-                if v.IISLB:
-                    print(f'\t{v.varname} >= {v.LB}')
-                if v.IISUB:
-                    print(f'\t{v.varname} <= {v.UB}')
-
-    result = {
-        "solver": "gurobi",
-        "status": int(model.status),
-        "runtime": float(model.Runtime),
-        "feasible": feasible,
-        "iterations": int(model.IterCount),
-        "x": x_sol,
+    import scipy.sparse as sp
+    has_lo, has_up = np.isfinite(lg), np.isfinite(ug)
+    eq = has_lo & has_up & (lg == ug)
+    rng = has_lo & has_up & ~eq
+    ge = has_lo & ~has_up
+    le = has_up & ~has_lo
+    blocks = {
+        "eq": (sp.csr_matrix(C[eq]), lg[eq]),
+        "ge": (sp.csr_matrix(C[ge]), lg[ge]),
+        "le": (sp.csr_matrix(C[le]), ug[le]),
+        "rng": (sp.csr_matrix(C[rng]), lg[rng], ug[rng]),
     }
+    return blocks
+
+
+def solve_with_gurobi(qp, presolve=True, method="primal", repeats=1, verbose=True):
+    """Solve the feasibility LP with Gurobi (zero objective, one thread)."""
+    import scipy.sparse as sp
+    C, lg, ug, lbx, ubx = _lp_data(qp)
+    num_vars = C.shape[1]
+    blocks = _gurobi_blocks(C, lg, ug)
+    lbx_g = np.where(np.isfinite(lbx), lbx, -GRB.INFINITY)
+    ubx_g = np.where(np.isfinite(ubx), ubx, GRB.INFINITY)
+    C_rng, lg_rng, ug_rng = blocks["rng"]
+    n_rng = C_rng.shape[0]
+    if n_rng > 0:
+        A_rng = sp.hstack([C_rng, -sp.identity(n_rng, format="csr")], format="csr")
+
+    env = gp.Env(params={"OutputFlag": 0})
+    samples = []
+    result = None
+    for rep in range(repeats):
+        t0 = time.perf_counter()
+        model = gp.Model("FeasibilityProblem", env=env)
+        model.Params.PreSolve = -1 if presolve else 0
+        model.Params.Threads = 1
+        model.Params.Method = 0 if method == "primal" else -1
+        model.Params.FeasibilityTol = PRIMAL_FEAS_TOL
+        model.Params.OptimalityTol = DUAL_FEAS_TOL
+        x = model.addMVar(num_vars, lb=lbx_g, ub=ubx_g, name="x")
+        for key, sense in (("eq", GRB.EQUAL), ("ge", GRB.GREATER_EQUAL), ("le", GRB.LESS_EQUAL)):
+            A, b = blocks[key]
+            if A.shape[0] > 0:
+                model.addMConstr(A, x, sense, b)
+        if n_rng > 0:
+            r = model.addMVar(n_rng, lb=lg_rng, ub=ug_rng, name="r")
+            model.addMConstr(A_rng, gp.hstack((x, r)), GRB.EQUAL, np.zeros(n_rng))
+        model.update()
+        t1 = time.perf_counter()
+        model.optimize()
+        t2 = time.perf_counter()
+        samples.append((t1 - t0, t2 - t1))
+
+        if rep == 0:
+            feasible = model.status == GRB.OPTIMAL
+            x_sol = np.asarray(x.X) if feasible else None
+            result = {
+                "solver": "gurobi",
+                "status": int(model.status),
+                "feasible": feasible,
+                "iterations": int(model.IterCount),
+                "x": x_sol,
+            }
+            if verbose:
+                if feasible:
+                    print("Gurobi: feasible solution found.")
+                elif model.status == GRB.INFEASIBLE:
+                    print("Gurobi: infeasible.")
+                else:
+                    print(f"Gurobi: no certified feasibility result (status={model.status}).")
+        model.dispose()
+    env.dispose()
+
+    result["setup_time"], result["solve_time"] = _min_times(samples)
     return result
 
 
 # =================== HiGHS =====================
 
-def solve_with_highs(qp, presolve=True, verbose=True):
-    """
-    Solve the feasibility LP with HiGHS (simplex, zero objective).
-
-    Returns a dictionary containing status, runtime, and optionally x.
-    """
-    C = np.asarray(qp.C[0], dtype=float)
-    lg = np.asarray(qp.lg[0], dtype=float)
-    ug = np.asarray(qp.ug[0], dtype=float)
-
-    num_vars = int(qp.dims.nx[0])
-    num_constraints = C.shape[0]
-    lbx, ubx = _expand_box_bounds(qp)
-
-    h = highspy.Highs()
-    h.setOptionValue("output_flag", False)
-    h.setOptionValue("presolve", "on" if presolve else "off")
-    h.setOptionValue("solver", "simplex")
-    h.setOptionValue("simplex_strategy", "4")  # using primal simplex
+def solve_with_highs(qp, presolve=True, method="primal", repeats=1, verbose=True):
+    """Solve the feasibility LP with HiGHS (zero objective, one thread)."""
+    import scipy.sparse as sp
+    C, lg, ug, lbx, ubx = _lp_data(qp)
+    num_constraints, num_vars = C.shape
 
     inf = highspy.kHighsInf
     lower = np.where(np.isfinite(lbx), lbx, -inf)
     upper = np.where(np.isfinite(ubx), ubx, inf)
-    h.addVars(num_vars, lower, upper)
-
-    # Row-wise sparse representation of C.
-    row_nnz = np.count_nonzero(C, axis=1)
-    starts = np.concatenate(([0], np.cumsum(row_nnz))).astype(np.int32)
-    nnz = int(row_nnz.sum())
-    indices = np.zeros(nnz, dtype=np.int32)
-    values = np.zeros(nnz, dtype=float)
-    k = 0
-    for i in range(num_constraints):
-        for j in np.nonzero(C[i])[0]:
-            indices[k] = j
-            values[k] = C[i, j]
-            k += 1
-
     row_lower = np.where(np.isfinite(lg), lg, -inf)
     row_upper = np.where(np.isfinite(ug), ug, inf)
-    h.addRows(num_constraints, row_lower, row_upper, nnz, starts, indices, values)
+    C_csr = sp.csr_matrix(C)
+    starts = C_csr.indptr[:-1].astype(np.int32)
+    indices = C_csr.indices.astype(np.int32)
+    values = C_csr.data.astype(float)
+    nnz = int(C_csr.nnz)
 
-    t0 = time.perf_counter()
-    h.run()
-    runtime = time.perf_counter() - t0
+    samples = []
+    result = None
+    for rep in range(repeats):
+        t0 = time.perf_counter()
+        h = highspy.Highs()
+        h.setOptionValue("output_flag", False)
+        h.setOptionValue("threads", 1)
+        h.setOptionValue("presolve", "on" if presolve else "off")
+        h.setOptionValue("primal_feasibility_tolerance", PRIMAL_FEAS_TOL)
+        h.setOptionValue("dual_feasibility_tolerance", DUAL_FEAS_TOL)
+        if method == "primal":
+            h.setOptionValue("solver", "simplex")
+            h.setOptionValue("simplex_strategy", 4)  # primal simplex
+        h.addVars(num_vars, lower, upper)
+        h.addRows(num_constraints, row_lower, row_upper, nnz, starts, indices, values)
+        t1 = time.perf_counter()
+        h.run()
+        t2 = time.perf_counter()
+        samples.append((t1 - t0, t2 - t1))
 
-    model_status = h.getModelStatus()
-    feasible = model_status == highspy.HighsModelStatus.kOptimal
+        if rep == 0:
+            model_status = h.getModelStatus()
+            feasible = model_status == highspy.HighsModelStatus.kOptimal
+            info = h.getInfo()
+            x_sol = np.array(h.getSolution().col_value) if feasible else None
+            result = {
+                "solver": "highs",
+                "status": int(model_status),
+                "feasible": feasible,
+                # simplex iterations, or IPM iterations if HiGHS chose IPM
+                "iterations": int(info.simplex_iteration_count + max(info.ipm_iteration_count, 0)),
+                "x": x_sol,
+            }
+            if verbose:
+                if feasible:
+                    print("HiGHS: feasible solution found.")
+                elif model_status == highspy.HighsModelStatus.kInfeasible:
+                    print("HiGHS: infeasible.")
+                else:
+                    print(f"HiGHS: no certified feasibility result (status={model_status}).")
 
-    info = h.getInfo()
-    x_sol = None
-    if feasible:
-        x_sol = np.array(h.getSolution().col_value)
-
-    if verbose:
-        if feasible:
-            print("HiGHS: feasible solution found.")
-        elif model_status == highspy.HighsModelStatus.kInfeasible:
-            print("HiGHS: infeasible.")
-        else:
-            print(f"HiGHS: no certified feasibility result (status={model_status}).")
-
-    result = {
-        "solver": "highs",
-        "status": int(model_status),
-        "runtime": runtime,
-        "feasible": feasible,
-        "iterations": int(info.simplex_iteration_count),
-        "x": x_sol,
-    }
+    result["setup_time"], result["solve_time"] = _min_times(samples)
     return result
 
 
 # =================== acados (simplex feasibility LP inside QP solver) =====================
 
-def solve_with_acados(qp, qp_solver="FULL_CONDENSING_HPIPM", verbose=True, presolve=True):
+def solve_with_acados(qp, qp_solver="FULL_CONDENSING_HPIPM", verbose=True, presolve=True,
+                      method="primal", repeats=1):
     """
     Solve the QP with acados and `with_simplex_feas_detect = 1`, so the
-    embedded simplex feasibility LP is exercised.
-
-    Returns a dictionary containing status, runtime, and optionally x.
+    embedded simplex feasibility LP (FLEX-E) is exercised. Only the FLEX-E
+    times are reported; `presolve` and `method` do not apply.
     """
     opts = AcadosOcpQpOptions()
     opts.iter_max = 100
     opts.print_level = 0
     opts.with_simplex_feas_detect = 1
-    opts.simplex_max_iter = 1000
+    opts.simplex_max_iter = 5000
     opts.simplex_print_level = 0
     opts.warm_start = 0
     opts.qp_solver = qp_solver
     solver = AcadosOcpQpSolver(qp, opts=opts)
 
-    t0 = time.perf_counter()
-    status = solver.solve()
-    runtime = time.perf_counter() - t0
+    samples = []
+    result = None
+    for rep in range(repeats):
+        solver.solve()
+        total = float(solver.get_stats("simplex_time"))
+        setup = float(solver.get_stats("simplex_setup_time"))
+        samples.append((setup, total - setup))
+        if rep == 0:
+            status = int(solver.get_stats("simplex_status"))
+            result = {
+                "solver": "flexe",
+                "status": status,
+                "feasible": status == 0,
+                "iterations": int(solver.get_stats("simplex_iter")),
+                "x": None,  # the iterate returned by acados is the QP solution
+            }
+            if verbose:
+                print(f"FLEX-E ({qp_solver}): simplex status={status}.")
 
-    sol = solver.get_iterate()
-    # breakpoint()
-    x_sol = np.asarray(sol.x[0], dtype=float) if status == 0 else None
-
-    if verbose:
-        print(f"acados ({qp_solver}): status={status}, runtime={runtime:.6f} sec.")
-
-    status = int(solver.get_stats("simplex_status"))
-    if status == 0:
-        feasible = True
-    else:
-        feasible = False
-    result = {
-        "solver": f"flexe",
-        "status": int(status),
-        "feasible": feasible,
-        "runtime": float(solver.get_stats("simplex_time")),
-        "status": int(solver.get_stats("simplex_status")),
-        "iterations": int(solver.get_stats("simplex_iter")),
-        "x": None, # TODO
-    }
+    result["setup_time"], result["solve_time"] = _min_times(samples)
     return result
 
 
@@ -458,17 +489,19 @@ SOLVER_REGISTRY = {
 }
 
 CSV_FIELDS = [
-    "solver", "nv", "ng", "nb", "ne", "fill_density", "infeasibility_kind", "seed",
-    "expected_feasible", "feasible", "status", "iterations", "runtime",
-    "max_violation",
+    "solver", "method", "nv", "ng", "nb", "ne", "fill_density", "infeasibility_kind", "seed",
+    "expected_feasible", "feasible", "status", "iterations",
+    "setup_time", "solve_time", "runtime", "repeats", "max_violation",
 ]
 
 
-def run_single_benchmark(qp, data, solvers, tolerance=1e-7, verbose=True, seed=None, presolve=True):
+def run_single_benchmark(qp, data, solvers, tolerance=1e-7, verbose=True, seed=None, presolve=True,
+                         method="primal", repeats=1):
     """Solve one QP with each requested solver and collect one result row per solver."""
     rows = []
     expected_feasible = bool(data["feasible"])
     dims = {
+        "method": method,
         "nv": data["nv"],
         "ng": data["ng"],
         "nb": data["nb"],
@@ -491,7 +524,8 @@ def run_single_benchmark(qp, data, solvers, tolerance=1e-7, verbose=True, seed=N
             print("Skipping HiGHS: highspy not installed.")
             continue
 
-        result = SOLVER_REGISTRY[solver_name](qp, verbose=verbose, presolve=presolve)
+        result = SOLVER_REGISTRY[solver_name](qp, verbose=verbose, presolve=presolve,
+                                              method=method, repeats=repeats)
 
         max_violation = float("nan")
         if result["x"] is not None:
@@ -507,7 +541,10 @@ def run_single_benchmark(qp, data, solvers, tolerance=1e-7, verbose=True, seed=N
             "feasible": result["feasible"],
             "status": result["status"],
             "iterations": result["iterations"],
-            "runtime": result["runtime"],
+            "setup_time": result["setup_time"],
+            "solve_time": result["solve_time"],
+            "runtime": result["setup_time"] + result["solve_time"],
+            "repeats": repeats,
             "max_violation": max_violation,
         }
         rows.append({"solver": result["solver"], **row})
@@ -516,7 +553,8 @@ def run_single_benchmark(qp, data, solvers, tolerance=1e-7, verbose=True, seed=N
 
 
 def run_benchmark(dimensions, infeasibility_kinds, seeds, solvers,
-                  fill_density=0.1, tolerance=1e-7, csv_path=None, verbose=True, n_problems=None, presolve=True):
+                  fill_density=0.1, tolerance=1e-7, csv_path=None, verbose=True, n_problems=None, presolve=True,
+                  farkas_nrows=None, farkas_delta_fraction=None, method="primal", repeats=1):
     """
     Benchmark LP feasibility solvers over a grid of problem sizes and
     (in)feasibility kinds.
@@ -525,10 +563,15 @@ def run_benchmark(dimensions, infeasibility_kinds, seeds, solvers,
     infeasibility_kinds: list of None (feasible) or infeasibility kind strings
     seeds: list of random seeds
     solvers: list of keys from SOLVER_REGISTRY
+    farkas_nrows, farkas_delta_fraction: passed to the generator for the
+        'farkas' / 'farkas_weak' kinds (None: generator defaults).
     n_problems: if set, run N different problems (N distinct seeds) for each
         (dimension, kind) configuration. Seeds are generated as
         seeds[0] + j for j in range(n_problems), so each problem differs.
         If None, the `seeds` list is used as-is.
+    method: "primal" or "auto", see the timing conventions above.
+    repeats: number of cold solves per instance and solver; the minimum
+        setup and solve times are reported.
     """
     if n_problems is not None:
         if not seeds:
@@ -550,19 +593,24 @@ def run_benchmark(dimensions, infeasibility_kinds, seeds, solvers,
                     infeasibility_margin=1e-3,
                     C_fill_density=fill_density,
                     seed=seed,
+                    farkas_nrows=farkas_nrows,
+                    farkas_delta_fraction=farkas_delta_fraction,
                 )
                 label = kind if kind is not None else "feasible"
                 if verbose:
                     print(f"\n=== nv={nv} ng={ng} nb={nb} kind={label} seed={seed} ===")
 
-                rows = run_single_benchmark(qp, data, solvers, tolerance=tolerance, verbose=verbose, seed=seed, presolve=presolve)
+                rows = run_single_benchmark(qp, data, solvers, tolerance=tolerance, verbose=verbose, seed=seed,
+                                            presolve=presolve, method=method, repeats=repeats)
                 all_rows.extend(rows)
 
                 if verbose:
-                    print(f"\n{'solver':<28} {'feasible':>9} {'status':>7} {'iters':>7} {'time [ms]':>11} {'max_viol':>10}")
+                    print(f"\n{'solver':<10} {'feasible':>9} {'status':>7} {'iters':>7} "
+                          f"{'setup [ms]':>11} {'solve [ms]':>11} {'max_viol':>10}")
                     for row in rows:
-                        print(f"{row['solver']:<28} {str(row['feasible']):>9} {row['status']:>7} "
-                              f"{row['iterations']:>7} {row['runtime']*1e3:>11.3f} {row['max_violation']:>10.3e}")
+                        print(f"{row['solver']:<10} {str(row['feasible']):>9} {row['status']:>7} "
+                              f"{row['iterations']:>7} {row['setup_time']*1e3:>11.3f} "
+                              f"{row['solve_time']*1e3:>11.3f} {row['max_violation']:>10.3e}")
 
     if csv_path is not None:
         with open(csv_path, "w", newline="") as f:
@@ -655,28 +703,53 @@ if __name__ == "__main__":
     parser.add_argument("--ne", type=int, default=20, help="number of equality constraints")
     parser.add_argument("--fillin-density", type=float, default=0.2, help="fill-in density of constraint matrix")
     parser.add_argument("--infeasible", action="store_true", help="generate an infeasible LP")
+    parser.add_argument("--infeasibility-kind", default="farkas",
+                        help="kind of infeasibility with --infeasible: 'farkas' (strongly infeasible), "
+                             "'farkas_weak' (barely infeasible), or any other kind of qp_generator")
+    parser.add_argument("--farkas-nrows", type=int, default=None,
+                        help="number of conflicting rows for farkas / farkas_weak (default 8)")
+    parser.add_argument("--farkas-delta-fraction", type=float, default=None,
+                        help="fraction in (0, 1) of the row maxima given away by the lower bounds; "
+                             "closer to 1 is harder (default 0.5 for farkas, 0.95 for farkas_weak)")
     parser.add_argument("--disable-presolve", action="store_true", help="disable presolve (if available)")
+    parser.add_argument("--method", choices=METHODS, default="primal",
+                        help="'primal': enforce the primal simplex; 'auto': solver defaults (see timing conventions)")
+    parser.add_argument("--n-problems", type=int, default=100, help="number of random instances")
+    parser.add_argument("--repeats", type=int, default=5,
+                        help="cold solves per instance and solver; the minimum times are reported")
+    parser.add_argument("--seed", type=int, default=42, help="seed of the first instance")
+    parser.add_argument("--solvers", nargs="+", default=["acados_hpipm", "glpk", "gurobi", "highs"],
+                        choices=list(SOLVER_REGISTRY), help="solvers to benchmark")
+    parser.add_argument("--quiet", action="store_true", help="only print progress per configuration")
     args = parser.parse_args()
 
     dims = [args.nv, args.ng, args.nb, args.ne]
-    infeasibility = None if not args.infeasible else "farkas"
+    infeasibility = None if not args.infeasible else args.infeasibility_kind
+    kind_tag = f"_{infeasibility}" if args.infeasible and infeasibility != "farkas" else ""
     dims_field = "small" if args.nv < 60 else "medium"
 
     timestamp = datetime.now().strftime("%m-%d_%H-%M-%S")
     experiments_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "experiments")
     os.makedirs(experiments_dir, exist_ok=True)
-    csv_path = os.path.join(experiments_dir, f"benchmark_results_{timestamp}_dims_{dims_field}_density_{args.fillin_density}_feasible_{not args.infeasible}_presolve_{not args.disable_presolve}.csv")
+    tag = (f"{timestamp}_dims_{dims_field}_density_{args.fillin_density}_feasible_{not args.infeasible}{kind_tag}"
+           f"_presolve_{not args.disable_presolve}_method_{args.method}")
+    csv_path = os.path.join(experiments_dir, f"benchmark_results_{tag}.csv")
 
     results = run_benchmark(
         dimensions=[dims],
         infeasibility_kinds=[infeasibility],
-        seeds=[42],
-        solvers=["acados_hpipm", "glpk", "gurobi", "highs"],
+        seeds=[args.seed],
+        solvers=args.solvers,
         fill_density=args.fillin_density,
         csv_path=csv_path,
-        n_problems=30,   # run n_problems per (dimension, kind) config,
-        presolve=not args.disable_presolve
+        n_problems=args.n_problems,
+        method=args.method,
+        repeats=args.repeats,
+        verbose=not args.quiet,
+        presolve=not args.disable_presolve,
+        farkas_nrows=args.farkas_nrows,
+        farkas_delta_fraction=args.farkas_delta_fraction,
     )
 
-    plot_path = os.path.join(experiments_dir, f"runtime_performance_profile_{timestamp}_dims_{dims_field}_density_{args.fillin_density}_feasible_{not args.infeasible}_presolve_{not args.disable_presolve}.png")
+    plot_path = os.path.join(experiments_dir, f"runtime_performance_profile_{tag}.png")
     plot_runtime_performance_profile(csv_path=csv_path, plot_path=plot_path)

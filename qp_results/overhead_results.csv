@@ -1,0 +1,101 @@
+problem,solver,solver_label,cost,iterations,runtime_external,runtime_internal,runtime_fair,status,has_reference_solution
+pend_idxs_rev_min_pend_idxs_rev_min_qp0,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,6,7.965904660522938e-05,7.7e-05,7.7e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp0,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,6,8.405698463320732e-05,8.2e-05,8.2e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp1,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,7,9.08339861780405e-05,8.9e-05,8.9e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp1,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,7,9.653414599597454e-05,9.4e-05,9.4e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp10,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,6.762496195733547e-05,6.6e-05,6.6e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp10,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,7.249508053064346e-05,7e-05,7e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp11,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,6.778119131922722e-05,6.5e-05,6.5e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp11,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,7.213698700070381e-05,7e-05,7e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp12,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,6.732787005603313e-05,6.5e-05,6.5e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp12,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,7.211510092020035e-05,7e-05,7e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp13,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,6.701401434838772e-05,6.5e-05,6.5e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp13,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,7.205992005765438e-05,7e-05,7e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp14,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,6.692903116345406e-05,6.5e-05,6.5e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp14,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,7.26210419088602e-05,7e-05,7e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp2,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,6.6366046667099e-05,6.4e-05,6.4e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp2,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,7.065804675221443e-05,6.8e-05,6.8e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp3,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,6.476999260485172e-05,6.2e-05,6.2e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp3,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,6.978306919336319e-05,6.8e-05,6.8e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp4,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,6.746617145836353e-05,6.5e-05,6.5e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp4,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,7.179402746260166e-05,6.9e-05,6.9e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp5,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,6.766198202967644e-05,6.5e-05,6.5e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp5,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,7.228902541100979e-05,7e-05,7e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp6,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,6.713392212986946e-05,6.5e-05,6.5e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp6,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,7.211812771856785e-05,7e-05,7e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp7,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,6.75360206514597e-05,6.5e-05,6.5e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp7,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,7.34089408069849e-05,7.1e-05,7.1e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp8,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,6.748596206307411e-05,6.6e-05,6.6e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp8,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,7.179798558354378e-05,7e-05,7e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp9,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,6.737001240253448e-05,6.5e-05,6.5e-05,0,True
+pend_idxs_rev_min_pend_idxs_rev_min_qp9,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,7.189600728452206e-05,6.9e-05,6.9e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_0,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,25,0.0001510449219495058,0.000149,0.000149,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_0,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,25,0.00016235699877142906,0.00016,0.00016,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_1,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,19,0.00012275506742298603,0.000121,0.000121,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_1,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,19,0.00013340008445084095,0.000131,0.000131,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_2,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,11,8.836109191179276e-05,8.6e-05,8.6e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_2,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,11,9.938492439687252e-05,9.7e-05,9.7e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_3,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,12,9.381584823131561e-05,9.1e-05,9.1e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_3,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,12,0.00010458705946803093,0.000102,0.000102,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_4,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,9,7.985509000718594e-05,7.8e-05,7.8e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_4,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,9,9.043700993061066e-05,8.8e-05,8.8e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_5,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,8,7.51148909330368e-05,7.3e-05,7.3e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_5,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,8,8.668703958392143e-05,8.4e-05,8.4e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_6,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,8,7.548299618065357e-05,7.3e-05,7.3e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_6,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,8,8.584815077483654e-05,8.3e-05,8.3e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_7,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,8,7.554399780929089e-05,7.3e-05,7.3e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_7,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,8,8.648494258522987e-05,8.4e-05,8.4e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_8,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,8,7.542502135038376e-05,7.3e-05,7.3e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_8,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,8,8.614314720034599e-05,8.3e-05,8.3e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_9,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,8,7.525808177888393e-05,7.3e-05,7.3e-05,0,True
+pendulum_sqp_qps_pendulum_rti_loop_qp_9,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,8,8.636387065052986e-05,8.4e-05,8.4e-05,0,True
+qps_last_qp_nonuniform_pendulum,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,2,2.9789982363581657e-05,2.8e-05,2.8e-05,0,True
+qps_last_qp_nonuniform_pendulum,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,2,3.0954135581851006e-05,2e-05,2e-05,0,True
+qps_last_qp_one_sided_test,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,3,5.213008262217045e-05,5e-05,5e-05,0,True
+qps_last_qp_one_sided_test,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,3,6.259605288505554e-05,6e-05,6e-05,0,True
+quadrotor_nav_acados_drone_FrenSer_QP,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,6,0.0011768890544772148,0.001173,0.001173,0,True
+quadrotor_nav_acados_drone_FrenSer_QP,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,6,0.0012545159552246332,0.00125,0.00125,0,True
+quadrotor_nav_acados_drone_FrenSer_QP1,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,8,0.0014330430421978235,0.001429,0.001429,0,True
+quadrotor_nav_acados_drone_FrenSer_QP1,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,10,0.00152917904779315,0.001524,0.001524,0,True
+quadrotor_nav_acados_drone_FrenSer_QP10,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,8,0.0014267009682953358,0.001423,0.001423,0,True
+quadrotor_nav_acados_drone_FrenSer_QP10,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,10,0.0015367039013653994,0.001532,0.001532,0,True
+quadrotor_nav_acados_drone_FrenSer_QP11,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,8,0.001430602977052331,0.001427,0.001427,0,True
+quadrotor_nav_acados_drone_FrenSer_QP11,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,10,0.0015349730383604765,0.001531,0.001531,0,True
+quadrotor_nav_acados_drone_FrenSer_QP12,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,4,0.0009166530799120665,0.000912,0.000912,0,True
+quadrotor_nav_acados_drone_FrenSer_QP12,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,4,0.0010076339822262526,0.001003,0.001003,0,True
+quadrotor_nav_acados_drone_FrenSer_QP2,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,9,0.0015501771122217178,0.001546,0.001546,0,True
+quadrotor_nav_acados_drone_FrenSer_QP2,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,11,0.0016515851020812988,0.001648,0.001648,0,True
+quadrotor_nav_acados_drone_FrenSer_QP3,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,8,0.0014246020000427961,0.00142,0.00142,0,True
+quadrotor_nav_acados_drone_FrenSer_QP3,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,10,0.0015382228884845972,0.001534,0.001534,0,True
+quadrotor_nav_acados_drone_FrenSer_QP4,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,5,0.0010501458309590816,0.001046,0.001046,0,True
+quadrotor_nav_acados_drone_FrenSer_QP4,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,5,0.0011391309089958668,0.001135,0.001135,0,True
+quadrotor_nav_acados_drone_FrenSer_QP5,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,5,0.0010550450533628464,0.001051,0.001051,0,True
+quadrotor_nav_acados_drone_FrenSer_QP5,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,5,0.0011273010168224573,0.001124,0.001124,0,True
+quadrotor_nav_acados_drone_FrenSer_QP6,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,5,0.0010595531202852726,0.001056,0.001056,0,True
+quadrotor_nav_acados_drone_FrenSer_QP6,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,5,0.0011289799585938454,0.001125,0.001125,0,True
+quadrotor_nav_acados_drone_FrenSer_QP7,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,8,0.0014242720790207386,0.001421,0.001421,0,True
+quadrotor_nav_acados_drone_FrenSer_QP7,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,10,0.0015301080420613289,0.001526,0.001526,0,True
+quadrotor_nav_acados_drone_FrenSer_QP8,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,8,0.001434782985597849,0.001431,0.001431,0,True
+quadrotor_nav_acados_drone_FrenSer_QP8,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,10,0.0015331220347434282,0.001529,0.001529,0,True
+quadrotor_nav_acados_drone_FrenSer_QP9,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,8,0.0014306169468909502,0.001425,0.001425,0,True
+quadrotor_nav_acados_drone_FrenSer_QP9,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,10,0.001528595108538866,0.001524,0.001524,0,True
+random_qp_prob_0,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,2,6.325496360659599e-05,6.1e-05,6.1e-05,0,True
+random_qp_prob_0,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,2,6.889598444104195e-05,6.7e-05,6.7e-05,0,True
+random_qp_prob_1,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,2,6.325403228402138e-05,6.1e-05,6.1e-05,0,True
+random_qp_prob_1,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,2,6.91909808665514e-05,6.7e-05,6.7e-05,0,True
+random_qp_prob_2,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,2,6.352690979838371e-05,6.1e-05,6.1e-05,0,True
+random_qp_prob_2,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,2,6.929412484169006e-05,6.7e-05,6.7e-05,0,True
+random_qp_prob_3,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,2,6.348988972604275e-05,6.1e-05,6.1e-05,0,True
+random_qp_prob_3,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,2,6.853695958852768e-05,6.6e-05,6.6e-05,0,True
+random_qp_prob_4,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,2,6.302213296294212e-05,6.1e-05,6.1e-05,0,True
+random_qp_prob_4,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,2,6.840284913778305e-05,6.6e-05,6.6e-05,0,True
+random_qp_prob_5,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,2,6.312807090580463e-05,6e-05,6e-05,0,True
+random_qp_prob_5,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,2,6.898702122271061e-05,6.6e-05,6.6e-05,0,True
+random_qp_prob_6,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,2,6.282702088356018e-05,6.1e-05,6.1e-05,0,True
+random_qp_prob_6,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,2,6.993603892624378e-05,6.7e-05,6.7e-05,0,True
+random_qp_prob_7,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,2,6.380584090948105e-05,6.1e-05,6.1e-05,0,True
+random_qp_prob_7,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,2,6.95639755576849e-05,6.7e-05,6.7e-05,0,True
+random_qp_prob_8,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,2,6.325915455818176e-05,6.1e-05,6.1e-05,0,True
+random_qp_prob_8,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,2,6.93020410835743e-05,6.6e-05,6.6e-05,0,True
+random_qp_prob_9,FULL_CONDENSING_HPIPM_iter_max=500,dense HPIPM,0.0,2,6.306101568043232e-05,6e-05,6e-05,0,True
+random_qp_prob_9,FULL_CONDENSING_HPIPM_iter_max=500_simplex_max_iter=5000_with_simplex_feas_detect=1,FLEX-E + dense HPIPM,0.0,2,6.628711707890034e-05,6.3e-05,6.3e-05,0,True

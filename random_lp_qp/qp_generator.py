@@ -83,6 +83,7 @@ def generate_farkas_infeasible_rows(
     fill_density=None,
     infeasibility_margin=1e-2,
     max_attempts=100,
+    delta_fraction=0.5,
 ):
     """
     Generate lower-bound rows C @ x >= lg that are jointly infeasible.
@@ -92,6 +93,18 @@ def generate_farkas_infeasible_rows(
         sum(lg) > 0
 
     Every added row is individually feasible over the box.
+
+    Each lower bound is lg_i = max_box(C_i @ x) - delta with
+    delta = max(infeasibility_margin, delta_fraction * total_max / nrows),
+    total_max = sum_i max_box(C_i @ x), so that the Farkas margin is
+
+        sum(lg) = (1 - delta_fraction) * total_max.
+
+    delta_fraction = 0.5 (default) gives strongly infeasible rows (the
+    conflict is visible from almost any basis); delta_fraction -> 1 gives
+    barely infeasible rows, where every row can be nearly reached and the
+    conflict only appears when all nrows rows are combined. Requires
+    0 < delta_fraction < 1.
 
     Requires at least one variable with finite lower and upper
     bounds and strictly positive width.
@@ -108,6 +121,9 @@ def generate_farkas_infeasible_rows(
 
     if nrows < 2:
         raise ValueError("nrows must be at least 2")
+
+    if not 0.0 < delta_fraction < 1.0:
+        raise ValueError("delta_fraction must satisfy 0 < delta_fraction < 1")
 
     if lbx_full is None or ubx_full is None:
         raise ValueError("Provide full variable bounds")
@@ -172,7 +188,7 @@ def generate_farkas_infeasible_rows(
         # while the sum of lower bounds is strictly positive.
         delta = max(
             infeasibility_margin,
-            0.5 * total_max / nrows,
+            delta_fraction * total_max / nrows,
         )
         lg_bad = row_max - delta
         # ug_bad = np.full(nrows, np.inf)
@@ -207,6 +223,8 @@ def generate_random_convex_dense_qp_data(
     C_fill_density=None,
     ne=0,
     one_sided_box=False,
+    farkas_nrows=None,
+    farkas_delta_fraction=None,
 ):
     """
     Generate a random convex dense QP:
@@ -304,8 +322,27 @@ def generate_random_convex_dense_qp_data(
             forcing E @ x below its minimum over the nonnegative box.
             Requires nb == nv and idxb == np.arange(nv).
 
+        "farkas":
+            Appends farkas_nrows (default 8) rows C @ x >= lg, each feasible
+            over the box, with sum(C, axis=0) = 0 and sum(lg) > 0
+            (see generate_farkas_infeasible_rows). Strongly infeasible:
+            farkas_delta_fraction defaults to 0.5.
+
+        "farkas_weak":
+            Same construction, barely infeasible: farkas_delta_fraction
+            defaults to 0.95, i.e. sum(lg) is 5% of the sum of the row
+            maxima over the box, and farkas_nrows defaults to 8. Larger
+            farkas_nrows spreads the conflict over more rows.
+
     infeasibility_margin : float
         Positive certified contradiction margin delta.
+
+    farkas_nrows : int | None
+        Number of conflicting rows for "farkas" / "farkas_weak".
+
+    farkas_delta_fraction : float | None
+        Fraction in (0, 1) of the row maxima given away by the lower bounds
+        for "farkas" / "farkas_weak"; values close to 1 are harder.
 
     Notes
     -----
@@ -656,15 +693,18 @@ def generate_random_convex_dense_qp_data(
         lg_mask = np.append(lg_mask, [1.0, 1.0])
         ug_mask = np.append(ug_mask, [1.0, 1.0])
 
-    elif infeasibility_kind == "farkas":
+    elif infeasibility_kind in ("farkas", "farkas_weak"):
+        weak = infeasibility_kind == "farkas_weak"
         C_bad, lg_bad, ug_bad = generate_farkas_infeasible_rows(
             nv=nv,
-            nrows=8,
+            nrows=farkas_nrows if farkas_nrows is not None else 8,
             lbx_full=lbx_full,
             ubx_full=ubx_full,
             rng=rng,
             fill_density=C_fill_density,
             infeasibility_margin=infeasibility_margin,
+            delta_fraction=(farkas_delta_fraction if farkas_delta_fraction is not None
+                            else (0.95 if weak else 0.5)),
         )
 
         C = np.vstack((C, C_bad))
@@ -680,7 +720,7 @@ def generate_random_convex_dense_qp_data(
             "Use None, 'bad_box', 'bad_row_bounds', 'box_vs_general', "
             "'general_pair', 'near_parallel_general_pair', "
             "'equality_vs_box', 'equality_vs_general', 'equality_pair', "
-            "'shifted_nonnegative_equality' or 'farkas'."
+            "'shifted_nonnegative_equality', 'farkas' or 'farkas_weak'."
         )
 
     return {
@@ -800,6 +840,8 @@ def make_random_acados_ocp_qp(
     C_fill_density=None,
     ne=0,
     one_sided_box=False,
+    farkas_nrows=None,
+    farkas_delta_fraction=None,
 ):
     data = generate_random_convex_dense_qp_data(
         nv=nv,
@@ -813,6 +855,8 @@ def make_random_acados_ocp_qp(
         C_fill_density=C_fill_density,
         ne=ne,
         one_sided_box=one_sided_box,
+        farkas_nrows=farkas_nrows,
+        farkas_delta_fraction=farkas_delta_fraction,
     )
 
     from acados_template import AcadosOcpQp
