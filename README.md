@@ -46,7 +46,7 @@ Times are in seconds; `runtime = setup_time + solve_time`. `max_violation` is th
 ## Infeasible QPs from MPC and overhead on feasible QPs
 
 The QP experiments (infeasibility detection on condensed MPC problems compared with HPIPM, DAQP, Clarabel, and OSQP, and the overhead of the FLEX-E stage on feasible QPs) live in the `infeasible_bm` branch of the acados QP benchmark:
-[acados/ocp_qp_benchmark @ infeasible_bm](https://github.com/acados/ocp_qp_benchmark/tree/infeasible_bm), folder `infeasibility_benchmark/`.
+[acados/ocp_qp_benchmark](https://github.com/acados/ocp_qp_benchmark), folder `infeasibility_benchmark/`.
 
 For archival, the results used in the paper are copied to `qp_results/`:
 
