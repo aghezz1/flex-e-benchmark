@@ -4,7 +4,7 @@ Benchmark scripts and results for **FLEX-E**, the dense Phase-I simplex feasibil
 [acados](https://github.com/acados/acados), as reported in the paper
 
 > A. Ghezzi et al., *FLEX-E: a structure-exploiting linear feasibility solver for embedded
-optimization*, submitted to the European Control Conference (ECC) 2027.
+optimization*, [arXiv Dec 2026](https://arxiv.org/pdf/2612.02120)
 
 ## Random feasibility LPs (`random_lp_qp/`)
 
